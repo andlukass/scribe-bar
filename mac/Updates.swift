@@ -10,11 +10,6 @@ final class Updates: NSObject, SPUUpdaterDelegate {
     func start(for session: Session) {
         guard controller == nil else { return }
         self.session = session
-        // Preserve the local engine location across portable Apple Silicon updates.
-        if let location = Bundle.main.url(forResource: "whisper-root", withExtension: nil),
-           let root = try? String(contentsOf: location, encoding: .utf8) {
-            UserDefaults.standard.set(root, forKey: "whisperRoot")
-        }
         let controller = SPUStandardUpdaterController(startingUpdater: false,
             updaterDelegate: self, userDriverDelegate: nil)
         self.controller = controller

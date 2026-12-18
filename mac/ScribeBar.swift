@@ -171,7 +171,7 @@ final class Session: ObservableObject {
                 let project = Bundle.main.bundleURL.deletingLastPathComponent()
                 let local = project.appendingPathComponent(".deps/whisper")
                 let configured = try? String(contentsOf: resources.appendingPathComponent("whisper-root"), encoding: .utf8)
-                let root = env["WHISPER_ROOT"] ?? configured ?? UserDefaults.standard.string(forKey: "whisperRoot")
+                let root = env["WHISPER_ROOT"] ?? configured
                     ?? (fm.fileExists(atPath: local.path) ? local.path : project.deletingLastPathComponent().appendingPathComponent("whisper").path)
                 env["WHISPER_CPP_BIN"] = env["WHISPER_CPP_BIN"] ?? root + "/whisper.cpp/build/bin/whisper-cli"
                 env["WHISPER_MODEL"] = env["WHISPER_MODEL"] ?? root + "/models/ggml-small-q8_0.bin"

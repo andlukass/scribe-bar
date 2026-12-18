@@ -2,7 +2,7 @@
 # Prepare signed releases locally. Publishing requires an explicit --publish.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-runtime=${1:?Pass the absolute Intel runtime path}
+runtime=${1:?Pass the absolute universal runtime path}
 mode=${2:---prepare}
 [[ $mode == --prepare || $mode == --publish ]] || exit 2
 version=$(cat VERSION)
@@ -19,13 +19,10 @@ python3 -B -m unittest -q
 mkdir -p dist
 out=$(mktemp -d "$PWD/dist/$version.XXXXXXXX")
 echo "Release directory: $out"
-arm="$out/Scribe Bar.app"
-SCRIBE_OUTPUT="$arm" SCRIBE_PORTABLE_UPDATE=1 ./build-mac.sh
-ditto -c -k --keepParent "$arm" "$out/Scribe-Bar-Apple-Silicon.zip"
-packaging/package-intel.sh "$runtime" "$out/Scribe-Bar-Intel-Monterey.dmg"
-for arch in arm64 x86_64; do packaging/appcast.sh "$arch" "$out"; done
-(cd "$out" && shasum -a 256 *.zip *.dmg appcast-*.xml > SHA256SUMS)
+packaging/package-universal.sh "$runtime" "$out/Scribe-Bar-Universal.dmg"
+packaging/appcast.sh "$out"
+(cd "$out" && shasum -a 256 Scribe-Bar-Universal.dmg appcast.xml > SHA256SUMS)
 if [[ $mode == --publish ]]; then
   gh release create "v$version" --repo "$repo" --target "$commit" --title "Scribe Bar $version" --generate-notes --latest \
-    "$out"/*.zip "$out"/*.dmg "$out"/appcast-*.xml "$out/SHA256SUMS"
+    "$out/Scribe-Bar-Universal.dmg" "$out/appcast.xml" "$out/SHA256SUMS"
 fi

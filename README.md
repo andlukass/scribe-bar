@@ -2,16 +2,18 @@
 
 Get a transcript from a YouTube link, a TikTok link, or a local video directly in the macOS menu bar. Scribe Bar checks for captions first. When no suitable track is available, it runs Whisper Small on your Mac. No API key is required.
 
-[Download the Intel DMG](https://github.com/andlukass/scribe-bar/releases/latest/download/Scribe-Bar-Intel-Monterey.dmg) · [Release notes and checksums](https://github.com/andlukass/scribe-bar/releases/latest) · [Build on Apple Silicon](#build-on-apple-silicon)
+[Download the universal DMG](https://github.com/andlukass/scribe-bar/releases/latest/download/Scribe-Bar-Universal.dmg) · [Release notes and checksums](https://github.com/andlukass/scribe-bar/releases/latest) · [Build on Apple Silicon](#build-on-apple-silicon)
 
 ## Install
 
-| Mac | Requirements | Installation |
-| --- | --- | --- |
-| Intel | macOS 12 Monterey or later, AVX2, FMA, F16C and BMI2 | Open the DMG, drag Scribe Bar into Applications, eject the disk image, then launch the app. |
-| Apple Silicon | macOS 14 Sonoma or later | Build from source using the instructions below. |
+Use the same download for both types of Mac. Open the DMG, drag Scribe Bar into Applications, eject the disk image, then launch the app.
 
-The Intel release includes the model, whisper.cpp, Python, yt-dlp, Node.js, FFmpeg and ffprobe. It is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. To check the download, save the DMG and `SHA256SUMS` in the same folder and run `grep " Scribe-Bar-Intel-Monterey.dmg$" SHA256SUMS | shasum -a 256 -c -` there.
+| Mac | Requirements |
+| --- | --- |
+| Apple Silicon | macOS 14 Sonoma or later |
+| Intel | macOS 12 Monterey or later, AVX2, FMA, F16C and BMI2 |
+
+The universal app includes the model, whisper.cpp, Python, yt-dlp, Node.js, FFmpeg and ffprobe. It is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. To check the download, save the DMG and `SHA256SUMS` in the same folder and run `grep " Scribe-Bar-Universal.dmg$" SHA256SUMS | shasum -a 256 -c -` there.
 
 ## Use the app
 
@@ -55,42 +57,40 @@ The CLI prints the text and writes TXT and SRT files next to local inputs or in 
 - If captions are unavailable, Scribe Bar requests a single item, preferring low-bitrate MP3, then audio-only, then video with audio. Speech recognition runs locally. The app does not import browser cookies. Login requirements or site restrictions can prevent downloads.
 - Local files work offline. The cache stores original URLs including query parameters, media, subtitles and results under `~/.cache/scribe-bar` or `$XDG_CACHE_HOME/scribe-bar`. The limit is 500 MB. Least recently used entries are evicted first. To clear history, remove the cache folder while the app and CLI are idle.
 
-## Tests and Intel packaging
+## Tests and universal packaging
 
 Run `python3 -B -m unittest -v` for offline tests of caption selection, URL validation and caching.
 
-Intel packaging requires macOS and Xcode Command Line Tools. On Apple Silicon, install Rosetta to run the bundled Intel Python. Run `./packaging/prepare-intel.sh`, then use the absolute runtime path printed at the end.
+Build the universal package on an Apple Silicon Mac with macOS 14 or later, Xcode Command Line Tools and Rosetta for the Intel Python interpreter. Run `./packaging/prepare-universal.sh`, then use the absolute runtime path printed at the end.
 
 ```bash
-./packaging/package-intel.sh "/absolute/path/to/intel" "$PWD/Scribe-Bar-Intel-Monterey.dmg"
+./packaging/package-universal.sh "/absolute/path/to/runtime" "$PWD/Scribe-Bar-Universal.dmg"
 ```
 
-Use a fresh destination. The packaging script creates and verifies the disk image. The Intel build uses CPU inference, which may take several minutes on older Macs.
+Use a fresh destination. The packaging script creates and verifies the disk image. Both architectures share one Whisper Small model. Apple Silicon uses Metal. Intel uses the CPU and may take several minutes on older Macs.
 
 
 ## Automatic updates
 
-Starting with 1.1.0, [Sparkle](https://sparkle-project.org/) checks for updates at launch and every hour while the app runs. You can also choose **Check for Updates…** in the menu. Install 1.1.0 manually once if you are still on 1.0.0.
+[Sparkle](https://sparkle-project.org/) checks for updates at launch and every hour while the app runs. You can also choose **Check for Updates…** in the menu. If you use a version older than 2.0.0, install the universal DMG manually once.
 
-Each architecture has its own signed feed on GitHub Releases. Sparkle downloads a full update in the background and verifies its signature before extraction. It schedules installation on quit. Scribe Bar also requests an automatic relaunch when the app is inactive, the input is empty, and there is no running job or open transcript. Use **Back** and clear the input to allow a pending restart. macOS may still require permission to replace the application. Run it from a writable location outside the disk image.
-
-The Apple Silicon ZIP is an update for existing local builds. It keeps using the local Whisper installation and Homebrew tools. For a first installation on Apple Silicon, follow the build instructions above. The Intel DMG is self-contained.
+Both architectures use the same signed [appcast.xml](https://github.com/andlukass/scribe-bar/releases/latest/download/appcast.xml) on GitHub Releases. Sparkle downloads a full update in the background and verifies its signature before extraction. It schedules installation on quit. Scribe Bar also requests an automatic relaunch when the app is inactive, the input is empty, and there is no running job or open transcript. Use **Back** and clear the input to allow a pending restart. macOS may still require permission to replace the application. Run it from a writable location outside the disk image.
 
 ### Publish a new version
 
 On the release Mac, use the same Keychain account (`local.scribebar.mac`) that owns the private key matching `packaging/sparkle.pub`. Only the public key belongs in Git. Keep a secure backup of the signing key. Losing it may require users to reinstall manually.
 
-1. Increase `VERSION` using three numeric components, for example `1.1.1`. Commit and push the release commit to `main`.
-2. Run `./packaging/prepare-intel.sh` if you need a new runtime. Otherwise reuse the existing runtime when its dependencies have not changed.
+1. Increase `VERSION` using three numeric components, for example `2.0.1`. Commit and push the release commit to `main`.
+2. Run `./packaging/prepare-universal.sh` if you need a new runtime. Otherwise reuse the existing runtime when its dependencies have not changed.
 3. On a clean checkout of the published commit, run the following command using the runtime's absolute path.
 
 ```bash
-./packaging/release.sh /absolute/path/to/intel --publish
+./packaging/release.sh /absolute/path/to/runtime --publish
 ```
 
-Omit `--publish` to prepare a local release only. The script runs tests, builds both apps, signs the archives and XML feeds, and generates checksums. Publishing uses the authenticated GitHub CLI. Always include both feeds in the latest stable release. A release uploaded manually without them will break update checks.
+Omit `--publish` to prepare a local release only. The script runs tests, builds one universal app, signs the DMG and XML feed, and generates checksums. Publishing uses the authenticated GitHub CLI. Always include the signed feed and universal DMG in the latest stable release. A release uploaded manually without them will break update checks.
 
-The Sparkle signatures are separate from Apple Developer ID signing and notarization. Updates use the complete ZIP or DMG. No differential patches are generated.
+The Sparkle signatures are separate from Apple Developer ID signing and notarization. Updates use the complete DMG. No differential patches are generated.
 
 ## Credits
 

@@ -1,5 +1,5 @@
-Scribe Bar for Intel Mac
-macOS Monterey 12 or later • Intel with AVX2 (including MacBook Air 2015)
+Scribe Bar for Mac
+Apple Silicon (macOS 14+) or Intel (macOS 12+, AVX2, FMA, F16C and BMI2)
 
 1. Drag Scribe Bar into Applications and wait for the copy to finish.
 2. Eject this disk image. Open Scribe Bar from Applications.
