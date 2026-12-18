@@ -1,0 +1,107 @@
+#!/bin/bash
+set -euo pipefail
+
+runtime="$(cd "$(dirname "$0")" && pwd)/runtime"
+if [[ -x "$runtime/whisper-cli" ]]; then
+  export PATH="$runtime:$runtime/python/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  export WHISPER_CPP_BIN="$runtime/whisper-cli"
+  export WHISPER_MODEL="$runtime/ggml-small-q8_0.bin"
+  export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+  export PYTHONPATH="$runtime/packages"
+  export SSL_CERT_FILE="$runtime/packages/certifi/cacert.pem"
+  unset PYTHONHOME
+fi
+
+usage() {
+  echo 'Usage: scribe-bar [-l LANGUAGE] [-o DIRECTORY] FILE_OR_URL
+  -l  Preferred caption and speech language (default: pt)
+  -o  Save TXT and SRT here (default: beside the file or in the current directory for URLs)
+  -h  Show help'
+}
+
+fail() { echo "scribe-bar: $*" >&2; exit 1; }
+
+language=pt
+output=
+while getopts 'hl:o:' option; do
+  case "$option" in
+    h) usage; exit 0 ;;
+    l) language=$OPTARG ;;
+    o) output=$OPTARG ;;
+    *) usage >&2; exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+[[ $# == 1 ]] || { usage >&2; exit 2; }
+video=$1
+case "$video" in
+  *://*)
+    command -v python3 >/dev/null || fail "Install Python 3 to transcribe URLs."
+    url=$video
+    output=${output:-$PWD}
+    ;;
+  *)
+    url=
+    [[ $video == /* ]] || video="$PWD/$video"
+    [[ -f $video && -r $video ]] || fail "Cannot read video: $video"
+    output=${output:-$(dirname "$video")}
+    ;;
+esac
+
+root="$(dirname "$runtime")/.deps/whisper"
+if [[ ! -d $root ]]; then root="$(cd "$(dirname "$0")/.." && pwd)/whisper"; fi
+root=${WHISPER_ROOT:-$root}
+cli=${WHISPER_CPP_BIN:-$root/whisper.cpp/build/bin/whisper-cli}
+model=${WHISPER_MODEL:-$root/models/ggml-small-q8_0.bin}
+[[ $output == /* ]] || output="$PWD/$output"
+mkdir -p "$output"
+work=$(mktemp -d "$output/.scribe-bar.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 130' INT TERM HUP
+
+if [[ -n $url ]]; then
+  video=$(python3 "$(dirname "$0")/media.py" "$url" "$work/media" "$language") || exit 1
+  [[ -f $video ]] || fail "No media downloaded."
+fi
+
+name=${video##*/}
+stem=${name%.*}
+base="$output/${stem:-$name}"
+if [[ -s $work/result.txt && ( -e $base.txt || -e $base.srt ) ]]; then
+  cat "$work/result.txt"
+  echo "Existing output preserved. Use -o to export to another directory." >&2
+  exit 0
+fi
+for file in "$base.txt" "$base.srt"; do
+  [[ ! -e $file && ! -L $file ]] || fail "Already exists: $file. Choose another directory with -o."
+done
+
+if [[ -s $work/result.txt && -s $work/result.srt ]]; then
+  cat "$work/result.txt"
+  url=
+elif [[ $video == *.srt ]]; then
+  cp "$video" "$work/result.srt"
+  python3 "$(dirname "$0")/captions.py" "$video" | tee "$work/result.txt"
+else
+  command -v ffmpeg >/dev/null || fail "Install FFmpeg first."
+  command -v "$cli" >/dev/null || fail "Set WHISPER_CPP_BIN to the whisper-cli executable."
+  [[ -f $model && -r $model ]] || fail "Set WHISPER_MODEL to a readable GGML model."
+
+  echo "Extracting audio..." >&2
+  ffmpeg -nostdin -loglevel error -i "$video" -map 0:a:0 -ac 1 -ar 16000 \
+    -c:a pcm_s16le "$work/audio.wav" || fail "Could not extract the first audio track."
+
+  echo "Transcribing locally ($language)..." >&2
+  "$cli" -m "$model" -l "$language" -f "$work/audio.wav" -pp -otxt -osrt -of "$work/result" \
+    2>"$work/whisper.log" || { tail -15 "$work/whisper.log" >&2; fail "Transcription failed."; }
+  if [[ ! -s $work/result.txt || ! -s $work/result.srt ]]; then
+    tail -5 "$work/whisper.log" >&2
+    fail "No transcript produced."
+  fi
+fi
+if [[ -n $url || -n ${SCRIBE_BAR_HISTORY_KEY:-} ]]; then
+  python3 "$(dirname "$0")/media.py" --save "$url" "$name" "$work" "$language" || echo "Could not cache transcript." >&2
+fi
+ln "$work/result.txt" "$base.txt"
+ln "$work/result.srt" "$base.srt"
+printf 'Saved %s\nSaved %s\n' "$base.txt" "$base.srt"

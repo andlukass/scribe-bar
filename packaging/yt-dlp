@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+runtime="$(cd "$(dirname "$0")" && pwd)"
+exec "$runtime/python/bin/python3" -P -m yt_dlp --js-runtimes "node:$runtime/node" "$@"
