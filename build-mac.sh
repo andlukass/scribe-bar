@@ -2,16 +2,24 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 bundle="${SCRIBE_OUTPUT:-Scribe Bar.app}"
+sdk=$(./packaging/sparkle.sh)
+version=$(cat VERSION)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+arch=arm64
 target=arm64-apple-macosx14.0
 minimum=14.0
 if [[ -n ${SCRIBE_INTEL_RUNTIME:-} ]]; then
+  arch=x86_64
   target=x86_64-apple-macosx12.0
   minimum=12.0
   [[ ! -e "$bundle" ]] || { echo "Use a fresh destination for Intel." >&2; exit 1; }
 fi
 app="$bundle/Contents"
 mkdir -p "$app"/{Resources,MacOS}
-swiftc -O -parse-as-library -target "$target" -module-cache-path "${TMPDIR:-/tmp}/scribe-bar-swift-cache" mac/*.swift -o "$app/MacOS/Scribe Bar"
+mkdir -p "$app/Frameworks"
+ditto "$sdk/Sparkle.framework" "$app/Frameworks/Sparkle.framework"
+cp "$sdk/LICENSE" "$app/Resources/Sparkle-LICENSE.txt"
+swiftc -F "$sdk" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -O -parse-as-library -target "$target" -module-cache-path "${TMPDIR:-/tmp}/scribe-bar-swift-cache" mac/*.swift -o "$app/MacOS/Scribe Bar"
 cp mac/AppIcon.icns mac/*.svg scribe-bar media.py captions.py "$app/Resources/"
 if [[ -n ${SCRIBE_INTEL_RUNTIME:-} ]]; then
   rt="$app/Resources/runtime"
@@ -32,7 +40,7 @@ if [[ -n ${SCRIBE_INTEL_RUNTIME:-} ]]; then
   for tool in ffmpeg ffprobe node whisper-cli python/bin/python3.12; do
     codesign --force --sign - "$rt/$tool"
   done
-else
+elif [[ -z ${SCRIBE_PORTABLE_UPDATE:-} ]]; then
   if [[ -z ${WHISPER_ROOT:-} && -d "$PWD/.deps/whisper" ]]; then WHISPER_ROOT="$PWD/.deps/whisper"; fi
   printf '%s' "${WHISPER_ROOT:-$(cd .. && pwd)/whisper}" > "$app/Resources/whisper-root"
 fi
@@ -44,8 +52,16 @@ cat > "$app/Info.plist" <<PLIST
 <key>CFBundleName</key><string>Scribe Bar</string>
 <key>CFBundleExecutable</key><string>Scribe Bar</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$version</string>
+<key>SUFeedURL</key><string>https://github.com/andlukass/scribe-bar/releases/latest/download/appcast-$arch.xml</string>
+<key>SUPublicEDKey</key><string>$(cat packaging/sparkle.pub)</string>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUAutomaticallyUpdate</key><true/>
+<key>SUScheduledCheckInterval</key><integer>3600</integer>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
 <key>LSMinimumSystemVersion</key><string>$minimum</string>
 <key>LSUIElement</key><true/>
 </dict></plist>

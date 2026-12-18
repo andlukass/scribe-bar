@@ -19,6 +19,7 @@ final class IntelMenu: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        session.updates.start(for: session)
         NSApp.mainMenu = Self.makeMainMenu()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: Panel.symbolName, accessibilityDescription: "Scribe Bar")

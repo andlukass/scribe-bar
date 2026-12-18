@@ -18,6 +18,8 @@ struct Panel: View {
                 Text("Scribe Bar").font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Menu {
+                    Button("Check for Updates…") { model.updates.check() }.disabled(busy)
+                    Divider()
                     Button("Quit Scribe Bar") { NSApp.terminate(nil) }.disabled(busy).keyboardShortcut("q")
                 } label: { Image(systemName: "ellipsis").frame(width: 22, height: 22) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Options")

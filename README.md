@@ -11,7 +11,7 @@ Get a transcript from a YouTube link, a TikTok link, or a local video directly i
 | Intel | macOS 12 Monterey or later, AVX2, FMA, F16C and BMI2 | Open the DMG, drag Scribe Bar into Applications, eject the disk image, then launch the app. |
 | Apple Silicon | macOS 14 Sonoma or later | Build from source using the instructions below. |
 
-The Intel release includes the model, whisper.cpp, Python, yt-dlp, Node.js, FFmpeg and ffprobe. It is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. To check the download, save both release assets in the same folder and run `shasum -a 256 -c SHA256SUMS` there.
+The Intel release includes the model, whisper.cpp, Python, yt-dlp, Node.js, FFmpeg and ffprobe. It is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. To check the download, save the DMG and `SHA256SUMS` in the same folder and run `grep " Scribe-Bar-Intel-Monterey.dmg$" SHA256SUMS | shasum -a 256 -c -` there.
 
 ## Use the app
 
@@ -66,6 +66,31 @@ Intel packaging requires macOS and Xcode Command Line Tools. On Apple Silicon, i
 ```
 
 Use a fresh destination. The packaging script creates and verifies the disk image. The Intel build uses CPU inference, which may take several minutes on older Macs.
+
+
+## Automatic updates
+
+Starting with 1.1.0, [Sparkle](https://sparkle-project.org/) checks for updates at launch and every hour while the app runs. You can also choose **Check for Updates…** in the menu. Install 1.1.0 manually once if you are still on 1.0.0.
+
+Each architecture has its own signed feed on GitHub Releases. Sparkle downloads a full update in the background and verifies its signature before extraction. It schedules installation on quit. Scribe Bar also requests an automatic relaunch when the app is inactive, the input is empty, and there is no running job or open transcript. Use **Back** and clear the input to allow a pending restart. macOS may still require permission to replace the application. Run it from a writable location outside the disk image.
+
+The Apple Silicon ZIP is an update for existing local builds. It keeps using the local Whisper installation and Homebrew tools. For a first installation on Apple Silicon, follow the build instructions above. The Intel DMG is self-contained.
+
+### Publish a new version
+
+On the release Mac, use the same Keychain account (`local.scribebar.mac`) that owns the private key matching `packaging/sparkle.pub`. Only the public key belongs in Git. Keep a secure backup of the signing key. Losing it may require users to reinstall manually.
+
+1. Increase `VERSION` using three numeric components, for example `1.1.1`. Commit and push the release commit to `main`.
+2. Run `./packaging/prepare-intel.sh` if you need a new runtime. Otherwise reuse the existing runtime when its dependencies have not changed.
+3. On a clean checkout of the published commit, run the following command using the runtime's absolute path.
+
+```bash
+./packaging/release.sh /absolute/path/to/intel --publish
+```
+
+Omit `--publish` to prepare a local release only. The script runs tests, builds both apps, signs the archives and XML feeds, and generates checksums. Publishing uses the authenticated GitHub CLI. Always include both feeds in the latest stable release. A release uploaded manually without them will break update checks.
+
+The Sparkle signatures are separate from Apple Developer ID signing and notarization. Updates use the complete ZIP or DMG. No differential patches are generated.
 
 ## Credits
 

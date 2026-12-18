@@ -55,6 +55,7 @@ struct Recent: Identifiable {
 
 @MainActor
 final class Session: ObservableObject {
+    let updates = Updates()
     @Published var input = "" { didSet { selected = nil; result = nil; error = nil; copied = false } }
     @Published var language = "pt"
     @Published var stage: String?
@@ -167,7 +168,11 @@ final class Session: ObservableObject {
             env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
             env["PYTHONDONTWRITEBYTECODE"] = "1"
             if !fm.fileExists(atPath: resources.appendingPathComponent("runtime").path) {
-                let root = try String(contentsOf: resources.appendingPathComponent("whisper-root"), encoding: .utf8)
+                let project = Bundle.main.bundleURL.deletingLastPathComponent()
+                let local = project.appendingPathComponent(".deps/whisper")
+                let configured = try? String(contentsOf: resources.appendingPathComponent("whisper-root"), encoding: .utf8)
+                let root = env["WHISPER_ROOT"] ?? configured ?? UserDefaults.standard.string(forKey: "whisperRoot")
+                    ?? (fm.fileExists(atPath: local.path) ? local.path : project.deletingLastPathComponent().appendingPathComponent("whisper").path)
                 env["WHISPER_CPP_BIN"] = env["WHISPER_CPP_BIN"] ?? root + "/whisper.cpp/build/bin/whisper-cli"
                 env["WHISPER_MODEL"] = env["WHISPER_MODEL"] ?? root + "/models/ggml-small-q8_0.bin"
             }
@@ -202,10 +207,10 @@ final class Session: ObservableObject {
 #if !arch(x86_64)
 @main
 struct ScribeBar: App {
-    @StateObject private var session = Session()
+    @NSApplicationDelegateAdaptor(MenuDelegate.self) private var delegate
     var body: some Scene {
         MenuBarExtra("Scribe Bar", systemImage: Panel.symbolName) {
-            Panel(model: session)
+            Panel(model: delegate.session)
         }.menuBarExtraStyle(.window)
     }
 }
