@@ -15,7 +15,7 @@ if [[ $mode == --publish ]]; then
   latest=$(gh release view -R "$repo" --json tagName --jq .tagName)
   python3 -c 'import sys; v=lambda s: tuple(map(int,s.lstrip("v").split("."))); sys.exit(v(sys.argv[1]) <= v(sys.argv[2]))' "$version" "$latest" || { echo "Bump VERSION above $latest." >&2; exit 1; }
 fi
-python3 -B -m unittest -q
+PYTHONPATH=mac/engine python3 -B -m unittest discover -s mac/tests -q
 mkdir -p dist
 out=$(mktemp -d "$PWD/dist/$version.XXXXXXXX")
 echo "Release directory: $out"

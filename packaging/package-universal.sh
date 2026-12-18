@@ -6,7 +6,7 @@ dest=${2:-"$PWD/Scribe-Bar-Universal.dmg"}
 stage=$(mktemp -d "${TMPDIR:-/tmp}/scribe-image.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 export SCRIBE_UNIVERSAL_RUNTIME="$runtime" SCRIBE_OUTPUT="$stage/Scribe Bar.app"
-./build-mac.sh
+./mac/scripts/build-mac.sh
 # Finder icon view, 400 x 190 pt, with the app and Applications side by side.
 cp packaging/finder-layout.dat "$stage/.DS_Store"
 ln -s /Applications "$stage/Applications"

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 bundle="${SCRIBE_OUTPUT:-Scribe Bar.app}"
 sdk=$(./packaging/sparkle.sh)
 version=$(cat VERSION)
@@ -32,7 +32,7 @@ if [[ -n $runtime ]]; then
 else
   compile arm64-apple-macosx14.0 "$exe"
 fi
-cp mac/AppIcon.icns mac/*.svg scribe-bar media.py captions.py "$app/Resources/"
+cp mac/AppIcon.icns mac/*.svg mac/engine/{scribe-bar,media.py,captions.py} "$app/Resources/"
 if [[ -n $runtime ]]; then
   base="$app/Resources/runtime"
   mkdir -p "$base"

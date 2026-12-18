@@ -1,10 +1,10 @@
 #!/bin/bash
 # Prepare a project-local engine and model without touching other installations.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 case "${1:-}" in
   ""|--sources-only) ;;
-  *) echo "Usage: ./setup.sh [--sources-only]" >&2; exit 2 ;;
+  *) echo "Usage: ./mac/scripts/setup.sh [--sources-only]" >&2; exit 2 ;;
 esac
 root="$PWD/.deps/whisper"
 revision=52a939a2a762224e255d366c1182b2af4dd1a032

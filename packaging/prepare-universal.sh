@@ -2,7 +2,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 if [[ -z ${WHISPER_ROOT:-} ]]; then
-  "$here/../setup.sh" --sources-only
+  "$here/../mac/scripts/setup.sh" --sources-only
   export WHISPER_ROOT="$here/../.deps/whisper"
 fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/scribe-runtime.XXXXXXXX")

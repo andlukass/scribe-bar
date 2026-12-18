@@ -3,7 +3,7 @@ from runpy import run_path
 from pathlib import Path
 
 
-previous = run_path(str(Path(__file__).parent / "packaging/deltas.py"))["previous"]
+previous = run_path(str(Path(__file__).resolve().parents[2] / "packaging/deltas.py"))["previous"]
 
 
 def release(version, **options):
