@@ -36,6 +36,25 @@ cat > "$feed" <<XML
       <sparkle:shortVersionString>$version</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>$minimum</sparkle:minimumSystemVersion>
       <enclosure url="$url" length="$(stat -f %z "$dir/$archive")" type="application/octet-stream" sparkle:edSignature="$signature"/>
+XML
+shopt -s nullglob
+patches=("$dir"/Scribe-Bar-*-"$version".delta)
+if (( ${#patches[@]} )); then
+  echo '      <sparkle:deltas>' >> "$feed"
+  for patch in "${patches[@]}"; do
+    name=${patch##*/}
+    from=${name#Scribe-Bar-}
+    from=${from%-$version.delta}
+    [[ $from =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+    signature=$(sign -p "$patch")
+    sign --verify "$patch" "$signature"
+    cat >> "$feed" <<XML
+        <enclosure url="${url%/*}/$name" length="$(stat -f %z "$patch")" type="application/octet-stream" sparkle:deltaFrom="$from" sparkle:edSignature="$signature"/>
+XML
+  done
+  echo '      </sparkle:deltas>' >> "$feed"
+fi
+cat >> "$feed" <<XML
     </item>
   </channel>
 </rss>

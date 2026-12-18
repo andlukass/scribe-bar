@@ -20,9 +20,11 @@ mkdir -p dist
 out=$(mktemp -d "$PWD/dist/$version.XXXXXXXX")
 echo "Release directory: $out"
 packaging/package-universal.sh "$runtime" "$out/Scribe-Bar-Universal.dmg"
+python3 -B packaging/deltas.py "$out" "$(packaging/sparkle.sh)/bin/BinaryDelta"
 packaging/appcast.sh "$out"
-(cd "$out" && shasum -a 256 Scribe-Bar-Universal.dmg appcast.xml > SHA256SUMS)
+shopt -s nullglob
+(cd "$out" && shasum -a 256 Scribe-Bar-Universal.dmg appcast.xml *.delta > SHA256SUMS)
 if [[ $mode == --publish ]]; then
   gh release create "v$version" --repo "$repo" --target "$commit" --title "Scribe Bar $version" --generate-notes --latest \
-    "$out/Scribe-Bar-Universal.dmg" "$out/appcast.xml" "$out/SHA256SUMS"
+    "$out/Scribe-Bar-Universal.dmg" "$out/appcast.xml" "$out"/*.delta "$out/SHA256SUMS"
 fi

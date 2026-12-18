@@ -18,6 +18,9 @@ struct Panel: View {
                 Text("Scribe Bar").font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Menu {
+                    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                        Text("Scribe Bar \(version)")
+                    }
                     Button("Check for Updates…") { model.updates.check() }.disabled(busy)
                     Divider()
                     Button("Quit Scribe Bar") { NSApp.terminate(nil) }.disabled(busy).keyboardShortcut("q")
