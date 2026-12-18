@@ -78,7 +78,7 @@ Both architectures use the same signed [appcast.xml](https://github.com/andlukas
 
 ### Publish a new version
 
-On the release Mac, use the same Keychain account (`local.scribebar.mac`) that owns the private key matching `packaging/sparkle.pub`. Only the public key belongs in Git. Keep a secure backup of the signing key. Losing it may require users to reinstall manually.
+Install the Google Cloud CLI and run `gcloud auth login` with an authorized account. Configure this checkout once with `git config --local scribebar.signingProject PROJECT_ID`. The release script reads version 1 of `scribe-bar-sparkle-private-key` from Secret Manager and verifies it against `packaging/sparkle.pub` before signing. Grant release operators Secret Manager Secret Accessor on this secret only. Keep the original Keychain entry as a backup. Never commit the private key. Changing the signing key requires planning a Sparkle key transition.
 
 1. Increase `VERSION` using three numeric components, for example `2.0.1`. Commit and push the release commit to `main`.
 2. Run `./packaging/prepare-universal.sh` if you need a new runtime. Otherwise reuse the existing runtime when its dependencies have not changed.

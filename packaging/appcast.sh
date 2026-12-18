@@ -1,20 +1,27 @@
 #!/bin/bash
-# Sign the universal disk image and feed using the release Mac's Keychain.
+# Sign the universal disk image and feed using Google Cloud Secret Manager.
+set +x
 set -euo pipefail
 cd "$(dirname "$0")/.."
 sdk=$(packaging/sparkle.sh)
-account=local.scribebar.mac
 version=$(cat VERSION)
 dir=${1:?Expected release directory}
 archive=Scribe-Bar-Universal.dmg
 minimum=12.0
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-[[ "$("$sdk/bin/generate_keys" --account "$account" -p)" == "$(cat packaging/sparkle.pub)" ]] || {
-  echo "This Mac does not have the Scribe Bar release key." >&2; exit 1
+project=$(git config --local --get scribebar.signingProject) || {
+  echo "Configure scribebar.signingProject in this checkout first." >&2; exit 1
 }
-sign=("$sdk/bin/sign_update" --account "$account")
-signature=$("${sign[@]}" -p "$dir/$archive")
-"${sign[@]}" --verify "$dir/$archive" "$signature"
+# Read once. Keep the seed out of files, environment variables and process arguments.
+unset signing_key
+signing_key=$(gcloud secrets versions access 1 --project="$project" --secret=scribe-bar-sparkle-private-key --quiet)
+trap 'unset signing_key' EXIT
+printf '%s\n' "$signing_key" | swift packaging/check-signing-key.swift
+sign() {
+  printf '%s\n' "$signing_key" | "$sdk/bin/sign_update" --ed-key-file - "$@"
+}
+signature=$(sign -p "$dir/$archive")
+sign --verify "$dir/$archive" "$signature"
 url="https://github.com/andlukass/scribe-bar/releases/download/v$version/$archive"
 feed="$dir/appcast.xml"
 cat > "$feed" <<XML
@@ -33,5 +40,5 @@ cat > "$feed" <<XML
   </channel>
 </rss>
 XML
-"${sign[@]}" "$feed"
-"${sign[@]}" --verify "$feed"
+sign "$feed"
+sign --verify "$feed"
