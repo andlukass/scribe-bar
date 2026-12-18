@@ -78,6 +78,40 @@ final class Session: ObservableObject {
         items = entries.filter { seen.insert($0.originalURL ?? $0.key).inserted }.sorted { $0.date > $1.date }
     }
 
+    func removeFromRecents(_ item: Recent) {
+        guard stage == nil else { return }
+        // Coordinate with the CLI while it publishes or evicts cache entries.
+        let lock = open(cache.appendingPathComponent(".lock").path, O_WRONLY | O_CREAT | O_NOFOLLOW, 0o600)
+        guard lock >= 0 else { error = "Could not access the cache."; return }
+        defer { close(lock) }
+        guard flock(lock, LOCK_EX | LOCK_NB) == 0 else {
+            error = "The cache is busy. Try again in a moment."
+            return
+        }
+        defer { refresh() }
+        do {
+            let files = try fm.contentsOfDirectory(at: cache, includingPropertiesForKeys: nil)
+            // One row can represent several languages, each with a separate key.
+            var keys: Set<String> = [item.key]
+            if let url = item.originalURL {
+                for file in files where file.pathExtension == "url" {
+                    if (try? String(contentsOf: file, encoding: .utf8)) == url {
+                        keys.insert(String(file.lastPathComponent.prefix(64)))
+                    }
+                }
+            }
+            for file in files where ["media", "transcript", "url"].contains(file.pathExtension) {
+                let name = file.lastPathComponent
+                guard name.dropFirst(64).first == "-", keys.contains(String(name.prefix(64))) else { continue }
+                if unlink(file.path) != 0 && errno != ENOENT { throw CocoaError(.fileWriteUnknown) }
+            }
+            if let selected, keys.contains(selected.key) { input = "" }
+            error = nil
+        } catch {
+            self.error = "Could not remove this video from Recents."
+        }
+    }
+
     func choose() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.movie, .audio, .mpeg4Movie, .audiovisualContent, .data]

@@ -21,7 +21,7 @@ The universal app includes the model, whisper.cpp, Python, yt-dlp, Node.js, FFmp
 2. Select a language and click **Transcribe**. The default is Portuguese.
 3. Read the text in the panel, select a passage or click **Copy transcript**. Use **Back** to return to recent videos.
 
-Click a recent video to reopen a saved transcript. Right-click a row to copy the original URL. The app removes temporary output files after reading the result.
+Click a recent video to reopen a saved transcript. Right-click a row to copy the original URL or choose **Remove from Recents**. Removal clears cached media, captions and transcripts for that URL in all languages. Original files are left untouched. The app removes temporary output files after reading the result.
 
 ## Build on Apple Silicon
 

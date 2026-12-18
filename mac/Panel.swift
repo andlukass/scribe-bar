@@ -121,7 +121,13 @@ struct Panel: View {
                                             NSPasteboard.general.clearContents()
                                             NSPasteboard.general.setString(url, forType: .string)
                                         }
+                                        Divider()
                                     }
+                                    Button(role: .destructive) {
+                                        model.removeFromRecents(item)
+                                    } label: {
+                                        Label("Remove from Recents", systemImage: "trash")
+                                    }.disabled(busy)
                                 }
                             Divider().frame(height: 1)
                         }
